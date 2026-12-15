@@ -1,45 +1,54 @@
-# TG Voice
+# TG Voice — v1.0.0
 
-A polished React + TypeScript voice-room dashboard starter designed for GitHub Pages and Supabase.
+TG Voice is a responsive React + TypeScript web application for creating and discovering shared voice rooms. The same web app can be opened on modern Windows, macOS, Linux, Android and iOS devices. No operating-system-specific desktop installer is required.
 
-## Included
-- Responsive English UI with dark blue glass-inspired styling.
-- Onboarding, generated six-digit public ID, OS/architecture detection.
-- Create/join room flows, room directory, password prompt, copy room ID.
-- Microphone permission, mute/unmute and local voice activity detection.
-- Supabase client setup, starter SQL schema and GitHub Pages workflow.
+## What's updated in this build
+- App/package version remains **1.0.0**.
+- Removed the Windows-only health check; other operating systems are no longer marked DOWN.
+- Responsive desktop, tablet and mobile browser layout.
+- Shared room directory backed by Supabase functions rather than browser-only `localStorage`.
+- Room creation, password verification, joining, member listing and leaving run through server-side PostgreSQL functions. Passwords are stored as salted hashes.
+- Room directory refreshes every five seconds so rooms created on another device appear automatically.
+- Local preview fallback remains available without Supabase, but preview rooms are local to that browser and are not shared.
 
-## Important implementation status
-This ZIP is a **front-end starter**, not yet a production multi-user voice service. In local preview, rooms are stored in browser `localStorage`; separate users/devices do not share them. The microphone is captured locally and voice activity is detected locally, but remote participants do not hear one another yet. Supabase client/schema scaffolding is provided, but authentication, server-side room password verification, presence synchronization, WebRTC offer/answer/ICE exchange and TURN credential issuance still need to be implemented and tested before production use.
+## One-time Supabase setup
+1. In Supabase, open **Authentication → Providers** and enable **Anonymous Sign-Ins**. TG Voice creates an anonymous Supabase Auth identity for each browser/device. The six-digit public ID is only a display identifier, not an authentication credential.
+2. Open **SQL Editor** and run the complete `supabase/schema.sql` file from this release.
+3. Copy the Supabase Project URL and publishable/anon key. Add them to a local `.env` file in the project root:
 
-For true group voice:
-1. Enable Supabase Auth and require an authenticated user session. A six-digit public ID is an identifier, **not** a password or authentication credential.
-2. Use a Supabase Edge Function to create/join rooms and verify password hashes server-side. Never store plaintext room passwords or expose a service-role key.
-3. Use Supabase Realtime Broadcast/Presence or the signaling table to exchange WebRTC offers, answers and ICE candidates.
-4. Implement an RTCPeerConnection for each remote participant for small rooms. For larger rooms, use an SFU such as LiveKit; mesh WebRTC does not scale efficiently.
-5. Provision STUN/TURN. TURN credentials should be short-lived and issued by a trusted server/Edge Function.
-6. Test with at least two separate devices/browsers over different networks. HTTPS is required for microphone access.
+```env
+VITE_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+VITE_SUPABASE_ANON_KEY=YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY
+```
 
-## Local development
+4. In GitHub repository **Settings → Secrets and variables → Actions**, create secrets named `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` with those values.
+5. Push the updated project. GitHub Actions will build and publish the site.
+
+Never put a Supabase `service_role` key, database password, private TURN credential or other server secret in a `VITE_*` variable or browser code.
+
+## Run locally
+
 ```bash
-cp .env.example .env
-# Fill in your Supabase project URL and publishable/anon key
 npm install
 npm run dev
 ```
-Open the URL printed by Vite.
 
-## Supabase
-Run `supabase/schema.sql` in the Supabase SQL Editor. Review and harden RLS policies for your product requirements. Enable Realtime for signaling/presence. The included SQL is a starter, not a complete security audit.
+Open the URL printed by Vite. Microphone access requires HTTPS or `localhost` because browsers block microphone access on insecure non-local origins.
+
+## Build
+
+```bash
+npm run build
+```
 
 ## GitHub Pages
-1. Create a GitHub repository named `TG-Voice` (or update `base` in `vite.config.ts`).
-2. Add repository Actions secrets `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
-3. Push this project to the `main` branch.
-4. In repository Settings → Pages, select GitHub Actions as the build/deploy source.
-5. Ensure the `base` path in `vite.config.ts` matches the repository name.
 
-Only the Supabase publishable/anon key belongs in the browser. **Never** add `service_role`, database passwords, private TURN secrets or other server secrets to `VITE_*` variables.
+The Vite base path is configured for repository `TG-Voice`. In repository **Settings → Pages**, choose **GitHub Actions** as the deployment source. The workflow is in `.github/workflows/deploy.yml`.
 
-## Attribution
-Powered by [TahaGhasemi](https://tahaghasemi-official.github.io/about).
+## Device/browser compatibility
+
+The web UI is designed for current desktop and mobile browsers, including current Chrome, Edge, Firefox and Safari. Microphone access depends on browser support, user permission and a secure HTTPS context. Older browsers and embedded in-app browsers may not provide the required media APIs.
+
+## Voice transport status
+
+This 1.0.0 update fixes shared room discovery and membership metadata. It still captures and analyzes the local microphone only. Remote participants do **not** yet hear one another: production group audio requires the WebRTC peer/media layer, signaling lifecycle, STUN/TURN configuration and cross-network testing. Do not treat the current room member list as proof that remote audio transport is implemented.
